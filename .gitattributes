@@ -1,0 +1,23 @@
+
+# Simulink models: treat as binary files
+*.slx binary
+
+# MATLAB binary and packaged files
+*.mat binary
+*.mlx binary
+*.fig binary
+
+# Documentation and source files: normalize line endings
+*.m text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+*.csv text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+
+# Images and exported documents
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.svg text eol=lf
+*.pdf binary
