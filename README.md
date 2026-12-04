@@ -1,4 +1,4 @@
-# Vehicle Cruise Control — Model-Based Development
+# Vehicle Cruise Control | Model-Based Development
 
 An independent MATLAB/Simulink project developing and verifying a simplified vehicle cruise-control function.
 
@@ -45,4 +45,4 @@ flowchart LR
 - [Architecture](docs/architecture.md) · [Functional specification](docs/functional_specification.md)
 - [Verification and results](docs/verification_and_results.md) · [Design decisions](docs/design_decisions.md)
 
-*Self-directed simulation project; not a production cruise-control system or a physical-vehicle validation. The executable model and simulation artefacts are not yet included in this documentation package.*
+*Self-directed simulation project; not a production cruise-control system or a physical-vehicle validation.*
