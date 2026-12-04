@@ -50,8 +50,9 @@ savePlot(fig,'speed_tracking',cfg);
 
 %% 2 - Final traction command and configured limits
 fig = figure('Color','w','Name','Traction command'); hold on; grid on; box on;
-h(1)=plot(tU,u,'LineWidth',1.8); h(2)=yline(cfg.tractionMax + 100,'--','Upper limit');
-h(3)=yline(cfg.tractionMin - 100,'--','Lower limit');
+h(1)=plot(tU,u,'LineWidth',1.8); h(2)=yline(cfg.tractionMax,'--','Upper limit');
+h(3)=yline(cfg.tractionMin,'--','Lower limit');
+ylim([-200 2700]);
 xlabel('Time [s]'); ylabel('Traction [N]'); title('Final Traction Command');
 legend(h,{'Final command','Upper limit','Lower limit'},'Location','best');
 savePlot(fig,'traction_command',cfg);
