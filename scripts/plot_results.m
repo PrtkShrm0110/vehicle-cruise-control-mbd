@@ -1,0 +1,218 @@
+%% plot_results.m - Vehicle Cruise Control result plots
+% Required: vehicle_speed [m/s], speed_reference [m/s],
+% traction_command [N], mode [0=OFF,1=STANDBY,2=ACTIVE,3=FAULT].
+% Optional: gradient [ratio], pi_enable [0/1],
+% driver_select [0/1], pi_raw_traction [N before limiting].
+% Reads simulation_results.mat in the current folder, or base workspace.
+% This script plots existing data and save it in results folder on current 
+% path; it does not run the Simulink model.
+
+%% Configuration
+cfg.speedLog = 'vehicle_speed';
+cfg.referenceLog = 'speed_reference';
+cfg.tractionLog = 'traction_command';
+cfg.modeLog = 'mode';
+cfg.gradientLog = 'gradient';
+cfg.piEnableLog = 'pi_enable';
+cfg.driverSelectLog = 'driver_select';
+cfg.piRawLog = 'pi_raw_traction';
+cfg.matFile = 'simulation_results.mat';
+cfg.outDir = fullfile(pwd,'results');
+cfg.speedToKmh = 3.6; 
+cfg.bandPct = 2;
+cfg.tractionMin = 0; 
+cfg.tractionMax = 2500;
+
+if ~exist(cfg.outDir,'dir')
+    mkdir(cfg.outDir); 
+end
+D = struct();
+if isfile(cfg.matFile)
+    D = load(cfg.matFile);
+end
+
+%% Load required signals
+[tV,v] = getSignal(cfg.speedLog,D);
+[tR,r] = getSignal(cfg.referenceLog,D);
+[tU,u] = getSignal(cfg.tractionLog,D);
+[tM,m] = getSignal(cfg.modeLog,D);
+
+%% 1 - Speed tracking with +/- tolerance band
+ref = interp1(tR,r,tV,'linear','extrap')*cfg.speedToKmh;
+fig = figure('Color','w','Name','Speed tracking'); hold on; grid on; box on;
+h(1)=plot(tV,v*cfg.speedToKmh,'LineWidth',1.8);
+h(2)=plot(tV,ref,'--','LineWidth',1.5);
+h(3)=plot(tV,ref*(1+cfg.bandPct/100),':');
+h(4)=plot(tV,ref*(1-cfg.bandPct/100),':');
+xlabel('Time [s]'); ylabel('Speed [km/h]'); title('Cruise-Control Speed Tracking');
+legend(h,{'Actual speed','Reference','Upper tolerance','Lower tolerance'},'Location','best');
+savePlot(fig,'speed_tracking',cfg);
+
+%% 2 - Final traction command and configured limits
+fig = figure('Color','w','Name','Traction command'); hold on; grid on; box on;
+h(1)=plot(tU,u,'LineWidth',1.8); h(2)=yline(cfg.tractionMax + 100,'--','Upper limit');
+h(3)=yline(cfg.tractionMin - 100,'--','Lower limit');
+xlabel('Time [s]'); ylabel('Traction [N]'); title('Final Traction Command');
+legend(h,{'Final command','Upper limit','Lower limit'},'Location','best');
+savePlot(fig,'traction_command',cfg);
+
+%% 3 - Operating mode
+fig = figure('Color','w','Name','Operating mode');
+stairs(tM,m,'LineWidth',1.8); grid on; box on;
+yticks(0:3); yticklabels({'OFF','STANDBY','ACTIVE','FAULT'}); ylim([-0.4 3.4]);
+xlabel('Time [s]'); ylabel('Mode'); title('Cruise-Control Operating-Mode Transitions');
+savePlot(fig,'mode_transitions',cfg);
+
+%% 4 - PI enable and driver selection (optional)
+% [tP,p,hasP] = trySignal(cfg.piEnableLog,D);
+% [tS,s,hasS] = trySignal(cfg.driverSelectLog,D);
+% if hasP || hasS
+%     fig = figure('Color','w','Name','Control selection'); tiledlayout(2,1);
+%     if hasP
+%         nexttile; stairs(tP,p,'LineWidth',1.7); grid on; ylim([-0.2 1.2]);
+%         yticks([0 1]); yticklabels({'Disabled','Enabled'}); ylabel('PI enable');
+%     end
+%     if hasS
+%         nexttile; stairs(tS,s,'LineWidth',1.7); grid on; ylim([-0.2 1.2]);
+%         yticks([0 1]); yticklabels({'Not selected','Selected'});
+%         xlabel('Time [s]'); ylabel('Driver selected');
+%     end
+%     sgtitle('Controller and Driver Selection'); savePlot(fig,'control_selection',cfg);
+% end
+% 
+% %% 6 - PI request before limiting vs final command (optional)
+% [tRaw,raw,hasRaw] = trySignal(cfg.piRawLog,D);
+% if hasRaw
+%     fig = figure('Color','w','Name','Anti-windup evidence'); hold on; grid on; box on;
+%     h(1)=plot(tRaw,raw,'LineWidth',1.6); h(2)=plot(tU,u,'LineWidth',1.6);
+%     h(3)=yline(cfg.tractionMax,'--','Upper limit'); h(4)=yline(cfg.tractionMin,'--','Lower limit');
+%     xlabel('Time [s]'); ylabel('Traction request [N]');
+%     title('PI Request Before Limiting vs Final Command');
+%     legend(h,{'PI request before limiting','Final command','Upper limit','Lower limit'},'Location','best');
+%     savePlot(fig,'anti_windup',cfg);
+% end
+fprintf('Plots saved to: %s\n',cfg.outDir);
+
+%% Local functions
+function [t,y] = getSignal(name,D)
+    [t,y,found] = trySignal(name,D);
+    if ~found
+        error('Required signal "%s" not found. Check To Workspace name.',name); 
+    end
+end
+function [t,y,found] = trySignal(name,D)
+
+    t = [];
+    y = [];
+    found = false;
+    x = [];
+
+    % 1. Check whether signal exists as a field in D
+    if isstruct(D) && isfield(D,name)
+        x = D.(name);
+        found = true;
+    end
+
+    % 2. Check whether signal exists as a standalone base-workspace variable
+    if ~found
+        hasVariable = evalin('base', ...
+            sprintf('exist(''%s'',''var'')',name));
+
+        if hasVariable
+            x = evalin('base',name);
+            found = true;
+        end
+    end
+
+    % 3. Check whether D itself is a SimulationOutput object
+    if ~found && isa(D,'Simulink.SimulationOutput')
+        [x,found] = readFromSimOut(D,name);
+    end
+
+    % 4. Check whether SimulationOutput object "out" exists in base workspace
+    if ~found
+        hasOut = evalin('base','exist(''out'',''var'')');
+
+        if hasOut
+            simOut = evalin('base','out');
+
+            if isa(simOut,'Simulink.SimulationOutput')
+                [x,found] = readFromSimOut(simOut,name);
+            end
+        end
+    end
+
+    if ~found
+        return;
+    end
+
+    % Convert signal into time and data arrays
+    if isa(x,'timeseries')
+        t = x.Time(:);
+        y = x.Data;
+
+    elseif istimetable(x)
+        t = seconds(x.Properties.RowTimes - ...
+            x.Properties.RowTimes(1));
+        y = x.Variables;
+
+    elseif isstruct(x) && isfield(x,'time') && isfield(x,'signals')
+        t = x.time(:);
+        y = x.signals(1).values;
+
+    else
+        error('Signal %s must be Timeseries, timetable, or Structure-with-time.',name);
+    end
+
+    % Ensure data is numeric and correctly oriented
+    y = squeeze(double(y));
+
+    if isvector(y)
+        y = y(:);
+    elseif size(y,1) == numel(t)
+        % Already aligned
+    elseif size(y,2) == numel(t)
+        y = y.';
+    else
+        error('Time/data size mismatch for %s.',name);
+    end
+
+    if size(y,2) ~= 1 || numel(t) ~= numel(y)
+        error('Signal %s must be single-channel.',name);
+    end
+
+end
+
+
+function [x,found] = readFromSimOut(simOut,name)
+
+    x = [];
+
+    % First, check directly stored SimulationOutput variables
+    try
+        x = simOut.get(name);
+        found = ~isempty(x);
+    catch
+        found = false;
+    end
+
+    % If not found, check the Signal Logging Dataset
+    if ~found
+        try
+            logsout = simOut.get('logsout');
+
+            if ~isempty(logsout)
+                element = logsout.getElement(name);
+                x = element.Values;
+                found = ~isempty(x);
+            end
+        catch
+            found = false;
+        end
+    end
+
+end
+function savePlot(fig,name,cfg)
+    exportgraphics(fig,fullfile(cfg.outDir,[name '.png']),'Resolution',200);
+    savefig(fig,fullfile(cfg.outDir,[name '.fig']));
+end

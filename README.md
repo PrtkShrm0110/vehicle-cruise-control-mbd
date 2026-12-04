@@ -38,7 +38,7 @@ flowchart LR
 - Four-state mode management and driver/controller request selection
 - Simulation-based verification of operating modes and grade-disturbance response
 
-**Recorded result:** In the PI-controller test, a 5% uphill-grade disturbance caused speed to fall to 94.69 km/h; the response returned to the ±2% speed band within 60 s. Initial speed and target were 100 km/h.
+**Recorded result:** In the PI-controller test, a 5% uphill-grade disturbance caused speed to fall to 96.12 km/h; the response returned to the ±2% speed band within 15 s. Initial speed and target were 100 km/h.
 
 ## Technical documentation
 
