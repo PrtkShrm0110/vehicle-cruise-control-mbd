@@ -45,4 +45,28 @@ flowchart LR
 - [Architecture](docs/architecture.md) · [Functional specification](docs/functional_specification.md)
 - [Verification and results](docs/verification_and_results.md) · [Design decisions](docs/design_decisions.md)
 
+## Model Architecture
+
+![Simulink Model Overview](docs/images/Model_overview.png)
+
+### Vehicle Plant
+![Vehicle Plant](docs/images/Vehicle_plant.png)
+
+### Cruise Controller
+![Cruise Controller](docs/images/Cruise_controller.png)
+
+### Mode Manager
+![Mode Manager](docs/images/Mode_manager.png)
+
+## Simulation Results
+
+### Speed Tracking
+![Speed Tracking](results/speed_tracking.png)
+
+### Traction Response
+![Traction Response](results/traction_response.png)
+
+### Operating Mode Transitions
+![Mode Transitions](results/mode_transitions.png)
+
 *Self-directed simulation project; not a production cruise-control system or a physical-vehicle validation.*
