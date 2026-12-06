@@ -47,26 +47,21 @@ flowchart LR
 
 ## Model Architecture
 
+The system consists of a vehicle dynamics model, PI cruise controller,
+operating-mode manager and traction selection logic.
+
 ![Simulink Model Overview](docs/images/Model_overview.png)
 
-### Vehicle Plant
-![Vehicle Plant](docs/images/Vehicle_plant.png)
-
-### Cruise Controller
-![Cruise Controller](docs/images/Cruise_controller.png)
-
-### Mode Manager
-![Mode Manager](docs/images/Mode_manager.png)
+[Explore the detailed model architecture](docs/visual_walkthrough.md)
 
 ## Simulation Results
+
+The controller was evaluated under road-gradient disturbances.
+The following plot shows vehicle speed recovery after a 5% uphill disturbance.
 
 ### Speed Tracking
 ![Speed Tracking](results/speed_tracking.png)
 
-### Traction Response
-![Traction Response](results/traction_response.png)
-
-### Operating Mode Transitions
-![Mode Transitions](results/mode_transitions.png)
+[Explore all simulation results](docs/visual_walkthrough.md)
 
 *Self-directed simulation project; not a production cruise-control system or a physical-vehicle validation.*
