@@ -38,7 +38,14 @@ flowchart LR
 - Four-state mode management and driver/controller request selection
 - Simulation-based verification of operating modes and grade-disturbance response
 
-**Recorded result:** In the PI-controller test, a 5% uphill-grade disturbance caused speed to fall to 96.12 km/h; the response returned to the ±2% speed band within 15 s. Initial speed and target were 100 km/h.
+**Key results (simulation)**
+
+| Check | Result |
+|:--|:--|
+| 5% uphill step, controller test | Speed dipped to 96.12 km/h and returned to the ±2% band within 15 s (100 km/h target) |
+| Steady uphill traction | Settled at 1,223 N, matching the analytical road-load calculation |
+| Actuator limit | Traction stayed within 0–2,500 N on a 15% grade |
+| Mode-logic test cases | 16 cases defined; 15 passed, 1 partially covered ([status](docs/verification_and_results.md#7-test-case-status)) |
 
 ## Technical documentation
 
@@ -56,12 +63,26 @@ operating-mode manager and traction selection logic.
 
 ## Simulation Results
 
-The controller was evaluated under road-gradient disturbances.
-The following plot shows vehicle speed recovery after a 5% uphill disturbance.
+The plots below come from one integrated run of the full model: the
+driver switches the function on (≈ 1 s) and sets 100 km/h (≈ 2 s), the
+road steps to a 5% uphill grade at 10 s, and cruise control is
+disengaged at 80 s. After disengagement the flat-road driver request
+can no longer hold speed on the grade, so the vehicle slows down. That
+is expected behaviour, not a controller fault.
 
 ### Speed Tracking
 ![Speed Tracking](results/speed_tracking.png)
 
-[Explore all simulation results](docs/visual_walkthrough.md)
+### Traction Response
+![Traction Response](results/traction_response.png)
+
+[All plots and model screenshots](docs/visual_walkthrough.md) ·
+[Full verification record](docs/verification_and_results.md)
+
+## Open items
+
+- Record the critical-fault entry test from OFF (CC-TC-011 covers
+  STANDBY and ACTIVE so far).
+- Automate the test cases as a scripted regression suite.
 
 *Self-directed simulation project; not a production cruise-control system or a physical-vehicle validation.*

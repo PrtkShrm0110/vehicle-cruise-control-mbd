@@ -3,9 +3,11 @@
 % traction_command [N], mode [0=OFF,1=STANDBY,2=ACTIVE,3=FAULT].
 % Optional: gradient [ratio], pi_enable [0/1],
 % driver_select [0/1], pi_raw_traction [N before limiting].
-% Reads simulation_results.mat in the current folder, or base workspace.
-% This script plots existing data and save it in results folder on current 
-% path; it does not run the Simulink model.
+% Reads results/simulation_results.mat (or simulation_results.mat in the
+% current folder) if present, otherwise the base workspace.
+% Run from the repository root. Plots existing data, saves the logged signals
+% to results/simulation_results.mat and writes PNG/FIG files to results/.
+% It does not run the Simulink model.
 
 %% Configuration
 cfg.speedLog = 'vehicle_speed';
@@ -27,8 +29,12 @@ if ~exist(cfg.outDir,'dir')
     mkdir(cfg.outDir); 
 end
 D = struct();
-if isfile(cfg.matFile)
-    D = load(cfg.matFile);
+matCandidates = {fullfile(cfg.outDir,cfg.matFile), cfg.matFile};
+for k = 1:numel(matCandidates)
+    if isfile(matCandidates{k})
+        D = load(matCandidates{k});
+        break;
+    end
 end
 
 %% Load required signals
@@ -37,9 +43,17 @@ end
 [tU,u] = getSignal(cfg.tractionLog,D);
 [tM,m] = getSignal(cfg.modeLog,D);
 
+% Save the logged data so the plots can be reproduced without re-running
+% the model.
+logged = struct('vehicle_speed',timeseries(v,tV), ...
+    'speed_reference',timeseries(r,tR), ...
+    'traction_command',timeseries(u,tU), ...
+    'mode',timeseries(m,tM));
+save(fullfile(cfg.outDir,'simulation_results.mat'),'-struct','logged');
+
 %% 1 - Speed tracking with +/- tolerance band
 ref = interp1(tR,r,tV,'linear','extrap')*cfg.speedToKmh;
-fig = figure('Color','w','Name','Speed tracking'); hold on; grid on; box on;
+fig = newFigure('Speed tracking'); hold on; grid on; box on;
 h(1)=plot(tV,v*cfg.speedToKmh,'LineWidth',1.8);
 h(2)=plot(tV,ref,'--','LineWidth',1.5);
 h(3)=plot(tV,ref*(1+cfg.bandPct/100),':');
@@ -49,16 +63,17 @@ legend(h,{'Actual speed','Reference','Upper tolerance','Lower tolerance'},'Locat
 savePlot(fig,'speed_tracking',cfg);
 
 %% 2 - Final traction command and configured limits
-fig = figure('Color','w','Name','Traction command'); hold on; grid on; box on;
-h(1)=plot(tU,u,'LineWidth',1.8); h(2)=yline(cfg.tractionMax,'--','Upper limit');
-h(3)=yline(cfg.tractionMin,'--','Lower limit');
+h = gobjects(0);
+fig = newFigure('Traction response'); hold on; grid on; box on;
+h(1)=plot(tU,u,'LineWidth',1.8); h(2)=yline(cfg.tractionMax,'--');
+h(3)=yline(cfg.tractionMin,'--');
 ylim([-200 2700]);
 xlabel('Time [s]'); ylabel('Traction [N]'); title('Final Traction Command');
 legend(h,{'Final command','Upper limit','Lower limit'},'Location','best');
-savePlot(fig,'traction_command',cfg);
+savePlot(fig,'traction_response',cfg);
 
 %% 3 - Operating mode
-fig = figure('Color','w','Name','Operating mode');
+fig = newFigure('Operating mode');
 stairs(tM,m,'LineWidth',1.8); grid on; box on;
 yticks(0:3); yticklabels({'OFF','STANDBY','ACTIVE','FAULT'}); ylim([-0.4 3.4]);
 xlabel('Time [s]'); ylabel('Mode'); title('Cruise-Control Operating-Mode Transitions');
@@ -212,6 +227,15 @@ function [x,found] = readFromSimOut(simOut,name)
         end
     end
 
+end
+function fig = newFigure(name)
+    % White background and dark text, also when MATLAB uses its dark theme,
+    % so the exported plots stay readable on GitHub.
+    fig = figure('Color','w','Name',name);
+    try
+        theme(fig,'light');   % R2025a and later; ignored on older releases
+    catch
+    end
 end
 function savePlot(fig,name,cfg)
     exportgraphics(fig,fullfile(cfg.outDir,[name '.png']),'Resolution',200);
