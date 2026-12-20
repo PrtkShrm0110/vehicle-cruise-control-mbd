@@ -13,6 +13,9 @@
 
 ## Simulation Results
 
+### Integrated Scenario Overview
+![Scenario Overview](../results/scenario_overview.png)
+
 ### Speed Tracking
 ![Speed Tracking](../results/speed_tracking.png)
 

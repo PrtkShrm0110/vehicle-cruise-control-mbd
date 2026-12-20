@@ -3,8 +3,9 @@
 % traction_command [N], mode [0=OFF,1=STANDBY,2=ACTIVE,3=FAULT].
 % Optional: gradient [ratio], pi_enable [0/1],
 % driver_select [0/1], pi_raw_traction [N before limiting].
-% Reads results/simulation_results.mat (or simulation_results.mat in the
-% current folder) if present, otherwise the base workspace.
+% Reads the latest logged signals from the base workspace (or the
+% SimulationOutput 'out'). Only if none are there does it fall back to
+% results/simulation_results.mat (or simulation_results.mat in the current folder).
 % Run from the repository root. Plots existing data, saves the logged signals
 % to results/simulation_results.mat and writes PNG/FIG files to results/.
 % It does not run the Simulink model.
@@ -28,12 +29,19 @@ cfg.tractionMax = 2500;
 if ~exist(cfg.outDir,'dir')
     mkdir(cfg.outDir); 
 end
+% Use the latest simulation in the workspace first. Fall back to the saved
+% results file only when no logged data is in the workspace.
 D = struct();
-matCandidates = {fullfile(cfg.outDir,cfg.matFile), cfg.matFile};
-for k = 1:numel(matCandidates)
-    if isfile(matCandidates{k})
-        D = load(matCandidates{k});
-        break;
+inWorkspace = evalin('base',sprintf('exist(''%s'',''var'')',cfg.speedLog)) ...
+    || evalin('base','exist(''out'',''var'')');
+if ~inWorkspace
+    matCandidates = {fullfile(cfg.outDir,cfg.matFile), cfg.matFile};
+    for k = 1:numel(matCandidates)
+        if isfile(matCandidates{k})
+            D = load(matCandidates{k});
+            fprintf('No simulation data in workspace; using %s\n',matCandidates{k});
+            break;
+        end
     end
 end
 
@@ -79,7 +87,45 @@ yticks(0:3); yticklabels({'OFF','STANDBY','ACTIVE','FAULT'}); ylim([-0.4 3.4]);
 xlabel('Time [s]'); ylabel('Mode'); title('Cruise-Control Operating-Mode Transitions');
 savePlot(fig,'mode_transitions',cfg);
 
-%% 4 - PI enable and driver selection (optional)
+%% 4 - Scenario overview: mode, traction and speed in one figure
+% Shared, linked time axis. The mode panel on top explains the traction
+% and speed response below, so no extra annotation is drawn.
+modeNames = {'OFF','STANDBY','ACTIVE','FAULT'};
+% Hide the reference until one has been captured (it is 0 before SET),
+% so the speed panel has no vertical jump from 0 to the set speed.
+refOv = ref;
+refOv(ref <= 0) = NaN;
+
+ax = gobjects(1,3);
+fig = newFigure('Scenario overview');
+fig.Position(3:4) = [800 820];
+tl = tiledlayout(fig,3,1,'TileSpacing','compact','Padding','compact');
+title(tl,'Cruise-Control Integrated Scenario');
+
+ax(1) = nexttile(tl); hold on; grid on; box on;
+stairs(tM,m,'LineWidth',1.8);
+yticks(0:3); yticklabels(modeNames); ylim([-0.4 3.4]);
+ylabel('Mode'); title('Operating mode');
+
+ax(2) = nexttile(tl); hold on; grid on; box on;
+plot(tU,u,'LineWidth',1.8);
+yline(cfg.tractionMax,'--','Upper limit');
+yline(cfg.tractionMin,'--','Lower limit');
+ylim([-200 2700]); ylabel('Traction [N]'); title('Final traction command');
+
+ax(3) = nexttile(tl); hold on; grid on; box on;
+plot(tV,v*cfg.speedToKmh,'LineWidth',1.8);
+plot(tV,refOv,'--','LineWidth',1.5);
+plot(tV,refOv*(1+cfg.bandPct/100),':','Color',[0.4 0.4 0.4]);
+plot(tV,refOv*(1-cfg.bandPct/100),':','Color',[0.4 0.4 0.4],'HandleVisibility','off');
+ylabel('Speed [km/h]'); xlabel('Time [s]'); title('Vehicle speed');
+legend({'Actual speed','Reference', ...
+    sprintf('\\pm%g%% band',cfg.bandPct)},'Location','southeast');
+
+linkaxes(ax,'x'); xlim(ax(1),[min(tV) max(tV)]);
+savePlot(fig,'scenario_overview',cfg);
+
+%% 5 - PI enable and driver selection (optional)
 % [tP,p,hasP] = trySignal(cfg.piEnableLog,D);
 % [tS,s,hasS] = trySignal(cfg.driverSelectLog,D);
 % if hasP || hasS

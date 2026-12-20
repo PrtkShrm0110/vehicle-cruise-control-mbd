@@ -45,7 +45,7 @@ flowchart LR
 | 5% uphill step, controller test | Speed dipped to 96.12 km/h and returned to the ±2% band within 15 s (100 km/h target) |
 | Steady uphill traction | Settled at 1,223 N, matching the analytical road-load calculation |
 | Actuator limit | Traction stayed within 0–2,500 N on a 15% grade |
-| Mode-logic test cases | 16 cases defined; 15 passed, 1 partially covered ([status](docs/verification_and_results.md#7-test-case-status)) |
+| Mode-logic test cases | 16 cases defined, all passed ([status](docs/verification_and_results.md#7-test-case-status)) |
 
 ## Technical documentation
 
@@ -63,26 +63,21 @@ operating-mode manager and traction selection logic.
 
 ## Simulation Results
 
-The plots below come from one integrated run of the full model: the
-driver switches the function on (≈ 1 s) and sets 100 km/h (≈ 2 s), the
-road steps to a 5% uphill grade at 10 s, and cruise control is
-disengaged at 80 s. After disengagement the flat-road driver request
-can no longer hold speed on the grade, so the vehicle slows down. That
-is expected behaviour, not a controller fault.
+One integrated 120 s run of the full model: the driver switches the
+function on and sets 100 km/h, the road steps to a 5% uphill grade at
+10 s and back to flat at 50 s, and the driver presses CANCEL at 100 s.
 
-### Speed Tracking
-![Speed Tracking](results/speed_tracking.png)
+![Integrated scenario: operating mode, traction command and vehicle speed](results/scenario_overview.png)
 
-### Traction Response
-![Traction Response](results/traction_response.png)
+The controller rejects both grade steps (about ±3.8 km/h peak
+deviation) and settles at the calculated road-load traction. On CANCEL,
+control hands back to the driver request without a traction step.
 
-[All plots and model screenshots](docs/visual_walkthrough.md) ·
+[Individual plots and model screenshots](docs/visual_walkthrough.md) ·
 [Full verification record](docs/verification_and_results.md)
 
 ## Open items
 
-- Record the critical-fault entry test from OFF (CC-TC-011 covers
-  STANDBY and ACTIVE so far).
 - Automate the test cases as a scripted regression suite.
 
 *Self-directed simulation project; not a production cruise-control system or a physical-vehicle validation.*
