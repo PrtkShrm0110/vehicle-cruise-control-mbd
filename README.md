@@ -73,7 +73,7 @@ The controller rejects both grade steps (about ±3.8 km/h peak
 deviation) and settles at the calculated road-load traction. On CANCEL,
 control hands back to the driver request without a traction step.
 
-[Individual plots and model screenshots](docs/visual_walkthrough.md) ·
+[Model screenshots](docs/visual_walkthrough.md) ·
 [Full verification record](docs/verification_and_results.md)
 
 ## Open items

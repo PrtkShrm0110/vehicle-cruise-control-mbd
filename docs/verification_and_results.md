@@ -20,7 +20,7 @@ All results come from simulation. They are not vehicle-test results.
 | Fault handling | Fault entry, latching, recovery condition and priority | Completed for exercised scenarios, including fault entry from OFF, STANDBY and ACTIVE |
 | Speed-reference capture | Capture on accepted SET; hold after measured speed changes | Passed |
 | Controller integration | PI/driver selection and integrator reset/preload | Passed for tested operating point |
-| Integrated scenario | Activation, 5% grade applied and removed, CANCEL | Passed; plots in `results/` (see §6.2) |
+| Integrated scenario | Activation, 5% grade applied and removed, CANCEL | Passed; overview plot in §6.2 |
 | Actuator limits | 0–2,500 N saturation | Passed in high-grade test |
 | Anti-windup | 15% grade pulse followed by return to flat road | Qualitatively passed; metrics not captured |
 
@@ -104,7 +104,7 @@ The ±2% band around 100 km/h is approximately 27.2222 to 28.3333 m/s.
 Return time is measured from the disturbance at 5 s.
 
 This is a controller-level test. It is a different run from the
-integrated scenario shown in the plots in §6.2.
+integrated scenario shown in the plot in §6.2.
 
 ## 5. Mode Manager verification
 
@@ -159,9 +159,9 @@ grades or driver requests.
 
 ### 6.2 Integrated scenario: activation, 5% uphill and back, CANCEL
 
-The plots in `results/` come from one 120 s integrated run of the full
+The overview plot below comes from one 120 s integrated run of the full
 model (mode manager, PI controller, request selection and plant). The
-timeline below is read from those plots.
+timeline is read from this plot.
 
 ![Integrated scenario overview](../results/scenario_overview.png)
 
@@ -183,12 +183,7 @@ Observations:
   flat road, so the PI and driver requests are almost equal. This
   supports smooth handover at this operating point only (see §6.1).
 
-Individual plots:
-[speed tracking](../results/speed_tracking.png) ·
-[traction response](../results/traction_response.png) ·
-[operating modes](../results/mode_transitions.png)
-
-Values in this section are read from the plots, not from an exported
+Values in this section are read from the plot, not from an exported
 metrics log.
 
 ### 6.3 Saturation and anti-windup
@@ -228,15 +223,15 @@ inspection. They are not an automated regression suite.
 | CC-TC-015 | ACTIVE, fault and CANCEL together → FAULT | Passed |
 | CC-TC-016 | ACTIVE, speed exactly 60 km/h → remain ACTIVE | Passed |
 
-## 8. Reproducing the plots
+## 8. Reproducing the overview plot
 
 1. Open `model/vehicleCruiseControl.slx` and run the simulation with
    `vehicle_speed`, `speed_reference`, `traction_command` and `mode`
    logged to the workspace (To Workspace blocks or signal logging).
 2. From the repository root, run `scripts/plot_results.m`. It reads the
    logged signals, saves them to `results/simulation_results.mat` and
-   writes the overview (`scenario_overview.png`) and the individual
-   plots to `results/`.
+   writes the overview plot to `results/scenario_overview.png`. Keep
+   `cfg.scenario = 'integrated'` (the default) for this run.
 
 ## 9. Known limitations
 
