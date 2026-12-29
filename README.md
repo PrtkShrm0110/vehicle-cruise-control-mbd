@@ -37,6 +37,9 @@ flowchart LR
 - PI speed control with saturation and back-calculation anti-windup
 - Four-state mode management and driver/controller request selection
 - Simulation-based verification of operating modes and grade-disturbance response
+- Built in MATLAB Online (basic), R2026b. This version has no Stateflow, so the
+  mode manager uses standard Simulink logic blocks and a Unit Delay as state
+  memory ([details](docs/design_decisions.md#6-operating-mode-implementation))
 
 **Key results (simulation)**
 
